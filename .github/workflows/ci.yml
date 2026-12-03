@@ -1,0 +1,72 @@
+# Continuous integration: every push to main and every pull request is type-checked, tested and built on a clean machine.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server · type check, unit and API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # A throwaway PostgreSQL 16 (the version used on Azure) that exists only for this run.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: koloda
+          POSTGRES_PASSWORD: koloda
+          POSTGRES_DB: koloda_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U koloda -d koloda_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://koloda:koloda@localhost:5432/koloda_test
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check (source and tests)
+        run: npm run typecheck
+      - name: Unit tests (domain classes)
+        run: npm run test:unit
+      - name: API tests (Express + PostgreSQL)
+        run: npm run test:api
+
+  client:
+    name: Client · type check and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check and build
+        run: npm run build
