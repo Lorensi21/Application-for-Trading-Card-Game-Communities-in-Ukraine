@@ -1,0 +1,27 @@
+name: koloda
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: koloda-postgres
+    restart: unless-stopped
+    # Docker's default 64 MB /dev/shm is too small for parallel scans over price_history (11M+ rows):
+    # Postgres fails with "could not resize shared memory segment ... No space left on device".
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: tcg
+      POSTGRES_PASSWORD: tcg
+      POSTGRES_DB: tcg_marketplace
+    ports:
+      - "5432:5432"
+    volumes:
+      - koloda_pg_data:/var/lib/postgresql/data
+      - ./server/src/db/migrations/001_init_schema.sql:/docker-entrypoint-initdb.d/001_init_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcg -d tcg_marketplace"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  koloda_pg_data:

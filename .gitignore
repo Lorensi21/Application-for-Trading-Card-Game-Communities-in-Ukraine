@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+server/.env
+client/.env
+server/uploads/*
+!server/uploads/.gitkeep
+coverage/
+.vite/
+server/.cache/
+
+server/.env.azure
+account.md
+.claude/

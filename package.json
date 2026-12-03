@@ -1,0 +1,15 @@
+{
+  "name": "koloda",
+  "private": true,
+  "description": "KOLODA — TCG community, webcam scanner, portfolio tracker, and P2P escrow marketplace in UAH.",
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "migrate": "npm run migrate --prefix server",
+    "seed": "npm run seed --prefix server",
+    "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
